@@ -20,6 +20,11 @@ const PROPERTY_BG_COLORS = [
   "#cffafe",
   "#f0fdf4",
   "#fef9c3",
+  "#edddf5",
+  "#f3ffd6",
+  "#dff4ff",
+  "#f3ffcc",
+  "#e8e7ea",
 ];
 
 const PROPERTY_ICON_COLORS = [
@@ -31,6 +36,11 @@ const PROPERTY_ICON_COLORS = [
   "#0891b2",
   "#16a34a",
   "#ca8a04",
+  "#603073",
+  "#99bb00",
+  "#4ab8d4",
+  "#99bb00",
+  "#332d39",
 ];
 
 interface PropertyCardProps {

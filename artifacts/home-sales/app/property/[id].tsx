@@ -34,6 +34,11 @@ const ACCENT_COLORS = [
   "#0891b2",
   "#16a34a",
   "#ca8a04",
+  "#603073",
+  "#ccff33",
+  "#99e6ff",
+  "#ccff00",
+  "#332d39",
 ];
 
 type Tab = "checklist" | "activiteit";
