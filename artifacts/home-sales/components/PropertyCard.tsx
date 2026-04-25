@@ -1,25 +1,15 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
 import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-
-import { Property, STAGES, SaleStage } from "@/context/PropertiesContext";
+  Property,
+  getCompletedCount,
+  getCurrentItemIndex,
+  CHECKLIST_LABELS,
+} from "@/context/PropertiesContext";
 import { useColors } from "@/hooks/useColors";
-
-const STAGE_COLORS: Record<SaleStage, string> = {
-  Inquiry: "#6366f1",
-  Viewing: "#8b5cf6",
-  Offer: "#f59e0b",
-  Survey: "#0ea5e9",
-  Conveyancing: "#06b6d4",
-  Exchange: "#10b981",
-  Completion: "#22c55e",
-};
 
 const PROPERTY_BG_COLORS = [
   "#dbeafe",
@@ -32,16 +22,36 @@ const PROPERTY_BG_COLORS = [
   "#fef9c3",
 ];
 
+const PROPERTY_ICON_COLORS = [
+  "#1d4ed8",
+  "#059669",
+  "#d97706",
+  "#db2777",
+  "#7c3aed",
+  "#0891b2",
+  "#16a34a",
+  "#ca8a04",
+];
+
 interface PropertyCardProps {
   property: Property;
 }
 
 export function PropertyCard({ property }: PropertyCardProps) {
   const colors = useColors();
-  const stageColor = STAGE_COLORS[property.currentStage];
-  const stageIndex = STAGES.indexOf(property.currentStage);
-  const progress = (stageIndex + 1) / STAGES.length;
+  const total = CHECKLIST_LABELS.length;
+  const completed = getCompletedCount(property.checklist);
+  const currentIdx = getCurrentItemIndex(property.checklist);
+  const progress = completed / total;
+  const isFinished = completed === total;
   const bgColor = PROPERTY_BG_COLORS[property.imageIndex % PROPERTY_BG_COLORS.length];
+  const iconColor = PROPERTY_ICON_COLORS[property.imageIndex % PROPERTY_ICON_COLORS.length];
+
+  const currentLabel = isFinished
+    ? "Voltooid"
+    : CHECKLIST_LABELS[currentIdx];
+
+  const statusColor = isFinished ? "#22c55e" : iconColor;
 
   return (
     <Pressable
@@ -57,45 +67,61 @@ export function PropertyCard({ property }: PropertyCardProps) {
       ]}
       onPress={() => router.push(`/property/${property.id}`)}
     >
-      <View style={[styles.imageArea, { backgroundColor: bgColor, borderRadius: colors.radius - 2 }]}>
-        <Feather name="home" size={32} color={stageColor} />
+      <View
+        style={[
+          styles.imageArea,
+          { backgroundColor: bgColor, borderRadius: colors.radius - 2 },
+        ]}
+      >
+        <Feather name={isFinished ? "check-circle" : "home"} size={28} color={statusColor} />
+        <Text style={[styles.stepCount, { color: statusColor }]}>
+          {completed}/{total}
+        </Text>
       </View>
 
       <View style={styles.content}>
-        <View style={styles.topRow}>
-          <Text
-            style={[styles.address, { color: colors.foreground }]}
-            numberOfLines={1}
-          >
-            {property.address}
-          </Text>
-          <View style={[styles.stageBadge, { backgroundColor: stageColor + "22" }]}>
-            <Text style={[styles.stageText, { color: stageColor }]}>
-              {property.currentStage}
-            </Text>
-          </View>
-        </View>
+        <Text
+          style={[styles.address, { color: colors.foreground }]}
+          numberOfLines={1}
+        >
+          {property.address}
+        </Text>
 
         <Text style={[styles.price, { color: colors.primary }]}>
           £{property.price.toLocaleString()}
         </Text>
 
+        <View
+          style={[
+            styles.stepBadge,
+            { backgroundColor: statusColor + "18", borderRadius: 6 },
+          ]}
+        >
+          <View style={[styles.stepDot, { backgroundColor: statusColor }]} />
+          <Text
+            style={[styles.stepLabel, { color: statusColor }]}
+            numberOfLines={1}
+          >
+            {currentLabel}
+          </Text>
+        </View>
+
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Feather name="briefcase" size={12} color={colors.mutedForeground} />
+            <Feather name="briefcase" size={11} color={colors.mutedForeground} />
             <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
               {property.bedrooms} bed
             </Text>
           </View>
           <View style={styles.metaItem}>
-            <Feather name="droplet" size={12} color={colors.mutedForeground} />
+            <Feather name="droplet" size={11} color={colors.mutedForeground} />
             <Text style={[styles.metaText, { color: colors.mutedForeground }]}>
               {property.bathrooms} bath
             </Text>
           </View>
           {property.agentName ? (
             <View style={styles.metaItem}>
-              <Feather name="user" size={12} color={colors.mutedForeground} />
+              <Feather name="user" size={11} color={colors.mutedForeground} />
               <Text
                 style={[styles.metaText, { color: colors.mutedForeground }]}
                 numberOfLines={1}
@@ -107,24 +133,19 @@ export function PropertyCard({ property }: PropertyCardProps) {
         </View>
 
         <View style={styles.progressContainer}>
-          <View
-            style={[
-              styles.progressBar,
-              { backgroundColor: colors.muted },
-            ]}
-          >
+          <View style={[styles.progressBar, { backgroundColor: colors.muted }]}>
             <View
               style={[
                 styles.progressFill,
                 {
                   width: `${progress * 100}%` as any,
-                  backgroundColor: stageColor,
+                  backgroundColor: statusColor,
                 },
               ]}
             />
           </View>
           <Text style={[styles.progressLabel, { color: colors.mutedForeground }]}>
-            {stageIndex + 1}/{STAGES.length}
+            {Math.round(progress * 100)}%
           </Text>
         </View>
       </View>
@@ -146,10 +167,15 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   imageArea: {
-    width: 76,
+    width: 72,
     alignItems: "center",
     justifyContent: "center",
     margin: 12,
+    gap: 4,
+  },
+  stepCount: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
   },
   content: {
     flex: 1,
@@ -157,28 +183,31 @@ const styles = StyleSheet.create({
     paddingRight: 14,
     gap: 4,
   },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
   address: {
-    flex: 1,
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
   },
-  stageBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 20,
-  },
-  stageText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-  },
   price: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Inter_700Bold",
+  },
+  stepBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+  },
+  stepDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  stepLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    maxWidth: 200,
   },
   metaRow: {
     flexDirection: "row",
@@ -191,7 +220,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   metaText: {
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: "Inter_400Regular",
   },
   progressContainer: {
@@ -213,7 +242,7 @@ const styles = StyleSheet.create({
   progressLabel: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    minWidth: 24,
+    minWidth: 30,
     textAlign: "right",
   },
 });

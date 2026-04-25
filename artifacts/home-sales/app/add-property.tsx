@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SaleStage, STAGES, useProperties } from "@/context/PropertiesContext";
+import { useProperties } from "@/context/PropertiesContext";
 import { useColors } from "@/hooks/useColors";
 
 export default function AddPropertyScreen() {
@@ -29,20 +28,21 @@ export default function AddPropertyScreen() {
   const [bathrooms, setBathrooms] = useState("1");
   const [agentName, setAgentName] = useState("");
   const [agentPhone, setAgentPhone] = useState("");
-  const [currentStage, setCurrentStage] = useState<SaleStage>("Inquiry");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   function validate() {
     const e: Record<string, string> = {};
-    if (!address.trim()) e.address = "Address is required";
+    if (!address.trim()) e.address = "Adres is verplicht";
     if (!price.trim() || isNaN(Number(price.replace(/,/g, "")))) {
-      e.price = "Valid price is required";
+      e.price = "Geldige prijs is verplicht";
     }
     if (!bedrooms || isNaN(Number(bedrooms)) || Number(bedrooms) < 1) {
-      e.bedrooms = "Enter valid bedrooms";
+      e.bedrooms = "Vul een geldig aantal slaapkamers in";
     }
     if (!bathrooms || isNaN(Number(bathrooms)) || Number(bathrooms) < 1) {
-      e.bathrooms = "Enter valid bathrooms";
+      e.bathrooms = "Vul een geldig aantal badkamers in";
     }
     return e;
   }
@@ -62,12 +62,9 @@ export default function AddPropertyScreen() {
       bathrooms: Number(bathrooms),
       agentName: agentName.trim(),
       agentPhone: agentPhone.trim(),
-      currentStage,
     });
     router.back();
   }
-
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <KeyboardAvoidingView
@@ -88,7 +85,7 @@ export default function AddPropertyScreen() {
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.navTitle, { color: colors.foreground }]}>
-          Add Property
+          Woning toevoegen
         </Text>
         <View style={{ width: 38 }} />
       </View>
@@ -101,26 +98,32 @@ export default function AddPropertyScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Section label="Property Details">
+        <View
+          style={[
+            styles.infoBox,
+            { backgroundColor: colors.accent, borderRadius: colors.radius },
+          ]}
+        >
+          <Feather name="info" size={15} color={colors.accentForeground} />
+          <Text style={[styles.infoText, { color: colors.accentForeground }]}>
+            De woning start automatisch bij stap 1 van de verkoopchecklist (33 stappen).
+          </Text>
+        </View>
+
+        <Section label="Woninggegevens">
           <Field
-            label="Address"
+            label="Adres"
             value={address}
-            onChangeText={(v) => {
-              setAddress(v);
-              setErrors((e) => ({ ...e, address: "" }));
-            }}
-            placeholder="e.g. 14 Oak Lane, Bristol"
+            onChangeText={(v) => { setAddress(v); setErrors((e) => ({ ...e, address: "" })); }}
+            placeholder="bijv. Eikenlaan 14, Utrecht"
             error={errors.address}
             colors={colors}
           />
           <Field
-            label="Asking Price (£)"
+            label="Vraagprijs (£)"
             value={price}
-            onChangeText={(v) => {
-              setPrice(v);
-              setErrors((e) => ({ ...e, price: "" }));
-            }}
-            placeholder="e.g. 350000"
+            onChangeText={(v) => { setPrice(v); setErrors((e) => ({ ...e, price: "" })); }}
+            placeholder="bijv. 350000"
             keyboardType="numeric"
             error={errors.price}
             colors={colors}
@@ -128,12 +131,9 @@ export default function AddPropertyScreen() {
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
               <Field
-                label="Bedrooms"
+                label="Slaapkamers"
                 value={bedrooms}
-                onChangeText={(v) => {
-                  setBedrooms(v);
-                  setErrors((e) => ({ ...e, bedrooms: "" }));
-                }}
+                onChangeText={(v) => { setBedrooms(v); setErrors((e) => ({ ...e, bedrooms: "" })); }}
                 placeholder="3"
                 keyboardType="numeric"
                 error={errors.bedrooms}
@@ -142,12 +142,9 @@ export default function AddPropertyScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Field
-                label="Bathrooms"
+                label="Badkamers"
                 value={bathrooms}
-                onChangeText={(v) => {
-                  setBathrooms(v);
-                  setErrors((e) => ({ ...e, bathrooms: "" }));
-                }}
+                onChangeText={(v) => { setBathrooms(v); setErrors((e) => ({ ...e, bathrooms: "" })); }}
                 placeholder="1"
                 keyboardType="numeric"
                 error={errors.bathrooms}
@@ -157,60 +154,22 @@ export default function AddPropertyScreen() {
           </View>
         </Section>
 
-        <Section label="Agent Info (optional)">
+        <Section label="Makelaarsgegevens (optioneel)">
           <Field
-            label="Agent Name"
+            label="Naam makelaar"
             value={agentName}
             onChangeText={setAgentName}
-            placeholder="e.g. Sarah Jones"
+            placeholder="bijv. Sarah de Jong"
             colors={colors}
           />
           <Field
-            label="Agent Phone"
+            label="Telefoon makelaar"
             value={agentPhone}
             onChangeText={setAgentPhone}
-            placeholder="e.g. 07700 900123"
+            placeholder="bijv. 06 1234 5678"
             keyboardType="phone-pad"
             colors={colors}
           />
-        </Section>
-
-        <Section label="Current Stage">
-          <View style={styles.stageGrid}>
-            {STAGES.map((stage) => {
-              const active = currentStage === stage;
-              return (
-                <Pressable
-                  key={stage}
-                  style={[
-                    styles.stageChip,
-                    {
-                      backgroundColor: active ? colors.primary : colors.muted,
-                      borderColor: active ? colors.primary : colors.border,
-                      borderRadius: colors.radius,
-                    },
-                  ]}
-                  onPress={() => {
-                    setCurrentStage(stage);
-                    Haptics.selectionAsync();
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.stageChipText,
-                      {
-                        color: active
-                          ? colors.primaryForeground
-                          : colors.mutedForeground,
-                      },
-                    ]}
-                  >
-                    {stage}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
         </Section>
 
         <Pressable
@@ -225,20 +184,14 @@ export default function AddPropertyScreen() {
           onPress={handleSubmit}
         >
           <Feather name="plus-circle" size={18} color="#fff" />
-          <Text style={styles.submitText}>Add Property</Text>
+          <Text style={styles.submitText}>Woning toevoegen</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function Section({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
   const colors = useColors();
   return (
     <View style={styles.section}>
@@ -248,11 +201,7 @@ function Section({
       <View
         style={[
           styles.sectionCard,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            borderRadius: colors.radius,
-          },
+          { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius },
         ]}
       >
         {children}
@@ -280,9 +229,7 @@ function Field({
 }) {
   return (
     <View style={styles.field}>
-      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-        {label}
-      </Text>
+      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{label}</Text>
       <TextInput
         style={[
           styles.fieldInput,
@@ -298,9 +245,7 @@ function Field({
         keyboardType={keyboardType ?? "default"}
       />
       {error ? (
-        <Text style={[styles.errorText, { color: colors.destructive }]}>
-          {error}
-        </Text>
+        <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
       ) : null}
     </View>
   );
@@ -314,26 +259,22 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
-  backBtn: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  navTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-  },
-  form: {
-    padding: 16,
-    gap: 16,
-  },
-  row: {
+  backBtn: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
+  navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  form: { padding: 16, gap: 16 },
+  infoBox: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
   },
+  infoText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 18,
+  },
+  row: { flexDirection: "row", gap: 12 },
   section: { gap: 8 },
   sectionLabel: {
     fontSize: 11,
@@ -341,46 +282,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     marginLeft: 4,
   },
-  sectionCard: {
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    overflow: "hidden",
-  },
+  sectionCard: { borderWidth: 1, paddingHorizontal: 14, overflow: "hidden" },
   field: {
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#e2e8f0",
     gap: 2,
   },
-  fieldLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_500Medium",
-  },
-  fieldInput: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    paddingVertical: 2,
-  },
-  errorText: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-  },
-  stageGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    padding: 12,
-  },
-  stageChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-  },
-  stageChipText: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  fieldInput: { fontSize: 15, fontFamily: "Inter_400Regular", paddingVertical: 2 },
+  errorText: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
   submitBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -389,9 +300,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 4,
   },
-  submitText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
+  submitText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });

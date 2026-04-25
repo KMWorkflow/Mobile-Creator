@@ -13,32 +13,38 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PropertyCard } from "@/components/PropertyCard";
-import { useProperties } from "@/context/PropertiesContext";
+import {
+  getCompletedCount,
+  CHECKLIST_LABELS,
+  useProperties,
+} from "@/context/PropertiesContext";
 import { useColors } from "@/hooks/useColors";
-import { SaleStage, STAGES } from "@/context/PropertiesContext";
 
-const FILTER_ALL = "All";
-type Filter = typeof FILTER_ALL | SaleStage;
+type Filter = "Alle" | "Bezig" | "Voltooid";
+const FILTERS: Filter[] = ["Alle", "Bezig", "Voltooid"];
 
 export default function PropertiesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { properties } = useProperties();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>(FILTER_ALL);
+  const [filter, setFilter] = useState<Filter>("Alle");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const total = CHECKLIST_LABELS.length;
 
   const filtered = properties.filter((p) => {
+    const completed = getCompletedCount(p.checklist);
     const matchSearch =
       search.length === 0 ||
       p.address.toLowerCase().includes(search.toLowerCase()) ||
       p.agentName.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === FILTER_ALL || p.currentStage === filter;
+    const matchFilter =
+      filter === "Alle" ||
+      (filter === "Voltooid" && completed === total) ||
+      (filter === "Bezig" && completed < total);
     return matchSearch && matchFilter;
   });
-
-  const filterOptions: Filter[] = [FILTER_ALL, ...STAGES];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -53,7 +59,12 @@ export default function PropertiesScreen() {
         ]}
       >
         <View style={styles.headerTop}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Properties</Text>
+          <View>
+            <Text style={[styles.title, { color: colors.foreground }]}>Woningen</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              {properties.length} {properties.length === 1 ? "woning" : "woningen"}
+            </Text>
+          </View>
           <Pressable
             style={[
               styles.addButton,
@@ -78,7 +89,7 @@ export default function PropertiesScreen() {
           <Feather name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             style={[styles.searchInput, { color: colors.foreground }]}
-            placeholder="Search address or agent..."
+            placeholder="Zoek op adres of makelaar..."
             placeholderTextColor={colors.mutedForeground}
             value={search}
             onChangeText={setSearch}
@@ -90,16 +101,12 @@ export default function PropertiesScreen() {
           )}
         </View>
 
-        <FlatList
-          horizontal
-          data={filterOptions}
-          keyExtractor={(item) => item}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterList}
-          renderItem={({ item }) => {
-            const active = filter === item;
+        <View style={styles.filterRow}>
+          {FILTERS.map((f) => {
+            const active = filter === f;
             return (
               <Pressable
+                key={f}
                 style={[
                   styles.filterChip,
                   {
@@ -109,7 +116,7 @@ export default function PropertiesScreen() {
                     borderWidth: 1,
                   },
                 ]}
-                onPress={() => setFilter(item)}
+                onPress={() => setFilter(f)}
               >
                 <Text
                   style={[
@@ -117,12 +124,12 @@ export default function PropertiesScreen() {
                     { color: active ? colors.primaryForeground : colors.mutedForeground },
                   ]}
                 >
-                  {item}
+                  {f}
                 </Text>
               </Pressable>
             );
-          }}
-        />
+          })}
+        </View>
       </View>
 
       <FlatList
@@ -141,12 +148,12 @@ export default function PropertiesScreen() {
           <View style={styles.empty}>
             <Feather name="home" size={48} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {properties.length === 0 ? "No properties yet" : "No results"}
+              {properties.length === 0 ? "Nog geen woningen" : "Geen resultaten"}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
               {properties.length === 0
-                ? "Tap + to add your first property"
-                : "Try adjusting your search or filter"}
+                ? "Tik op + om een woning toe te voegen"
+                : "Pas je zoekopdracht of filter aan"}
             </Text>
           </View>
         }
@@ -159,7 +166,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     gap: 10,
   },
@@ -168,10 +175,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  title: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-  },
+  title: { fontSize: 26, fontFamily: "Inter_700Bold" },
+  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 1 },
   addButton: {
     width: 40,
     height: 40,
@@ -192,21 +197,20 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     padding: 0,
   },
-  filterList: {
-    paddingVertical: 2,
+  filterRow: {
+    flexDirection: "row",
     gap: 6,
+    paddingVertical: 2,
   },
   filterChip: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 5,
   },
   filterText: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
   },
-  list: {
-    paddingTop: 10,
-  },
+  list: { paddingTop: 10 },
   empty: {
     alignItems: "center",
     justifyContent: "center",

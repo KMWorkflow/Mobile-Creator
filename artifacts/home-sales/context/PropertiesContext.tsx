@@ -7,35 +7,72 @@ import React, {
   useState,
 } from "react";
 
-export type SaleStage =
-  | "Inquiry"
-  | "Viewing"
-  | "Offer"
-  | "Survey"
-  | "Conveyancing"
-  | "Exchange"
-  | "Completion";
-
-export const STAGES: SaleStage[] = [
-  "Inquiry",
-  "Viewing",
-  "Offer",
-  "Survey",
-  "Conveyancing",
-  "Exchange",
-  "Completion",
-];
-
-export interface StageNote {
+export interface ChecklistNote {
   id: string;
   text: string;
   createdAt: string;
 }
 
-export interface StageHistory {
-  stage: SaleStage;
-  enteredAt: string;
-  notes: StageNote[];
+export interface ChecklistItem {
+  index: number;
+  label: string;
+  completed: boolean;
+  completedAt?: string;
+  notes: ChecklistNote[];
+}
+
+export const CHECKLIST_LABELS: string[] = [
+  "Verkoopgesprek",
+  "Verkoopofferte",
+  "Opdracht tot dienstverlening",
+  "Inschakelen Verkoopstyliste",
+  "Afspraak Fotograaf",
+  "Afspraak Bouwkundige keuring",
+  "Afspraak Energielabel",
+  "Move account opdrachtgever starten",
+  "Move account verkopers compleet",
+  "Foto's ontvangen van de fotograaf",
+  "Verkoopomschrijving gemaakt",
+  "Energielabel ontvangen",
+  "Bouwkundige keuring ontvangen",
+  "Woning klaarzetten in Realworks",
+  "Aanmelding woning op Funda",
+  "Bezichtigingsafspraken met verkoper plannen",
+  "Te koop bord(en) geplaatst",
+  "Sluitingsdatum biedingsprocedure vastgesteld",
+  "Personalia kopers opgevraagd",
+  "Koopakte gemaakt",
+  "Concept koopakte naar verkopers verstuurd",
+  "Concept koopakte naar kopers verstuurd",
+  "Koopakte ondertekend",
+  "Biedlogboek bijgewerkt",
+  "Koopakte aan de notaris verstuurd",
+  "Bankgarantie-waarborgsom in de agenda",
+  "Transportdatum in de agenda",
+  "Eindinspectie in de agenda",
+  "Factuur naar de notaris",
+  "Verkochtstickers op het bord",
+  "Waarborgsom ontvangen",
+  "Woning afmelden van Funda",
+  "Borden opgehaald",
+];
+
+export function makeDefaultChecklist(): ChecklistItem[] {
+  return CHECKLIST_LABELS.map((label, index) => ({
+    index,
+    label,
+    completed: false,
+    notes: [],
+  }));
+}
+
+export function getCurrentItemIndex(checklist: ChecklistItem[]): number {
+  const first = checklist.findIndex((item) => !item.completed);
+  return first === -1 ? checklist.length - 1 : first;
+}
+
+export function getCompletedCount(checklist: ChecklistItem[]): number {
+  return checklist.filter((item) => item.completed).length;
 }
 
 export interface Property {
@@ -46,8 +83,7 @@ export interface Property {
   bathrooms: number;
   agentName: string;
   agentPhone: string;
-  currentStage: SaleStage;
-  stageHistory: StageHistory[];
+  checklist: ChecklistItem[];
   createdAt: string;
   updatedAt: string;
   imageIndex: number;
@@ -56,26 +92,19 @@ export interface Property {
 interface PropertiesContextType {
   properties: Property[];
   addProperty: (
-    data: Omit<
-      Property,
-      "id" | "createdAt" | "updatedAt" | "stageHistory" | "imageIndex"
-    >
+    data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "imageIndex">
   ) => void;
-  updateStage: (id: string, stage: SaleStage) => void;
-  addNote: (id: string, stage: SaleStage, text: string) => void;
+  toggleItem: (propertyId: string, itemIndex: number) => void;
+  addNote: (propertyId: string, itemIndex: number, text: string) => void;
   deleteProperty: (id: string) => void;
   getProperty: (id: string) => Property | undefined;
 }
 
 const PropertiesContext = createContext<PropertiesContextType | null>(null);
 
-const STORAGE_KEY = "@home_sales_properties";
+const STORAGE_KEY = "@home_sales_properties_v2";
 
-export function PropertiesProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function PropertiesProvider({ children }: { children: React.ReactNode }) {
   const [properties, setProperties] = useState<Property[]>([]);
 
   useEffect(() => {
@@ -94,24 +123,13 @@ export function PropertiesProvider({
   }, []);
 
   const addProperty = useCallback(
-    (
-      data: Omit<
-        Property,
-        "id" | "createdAt" | "updatedAt" | "stageHistory" | "imageIndex"
-      >
-    ) => {
+    (data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "imageIndex">) => {
       const now = new Date().toISOString();
       const newProp: Property = {
         ...data,
         id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
         imageIndex: Math.floor(Math.random() * 8),
-        stageHistory: [
-          {
-            stage: data.currentStage,
-            enteredAt: now,
-            notes: [],
-          },
-        ],
+        checklist: makeDefaultChecklist(),
         createdAt: now,
         updatedAt: now,
       };
@@ -120,20 +138,20 @@ export function PropertiesProvider({
     [properties, persist]
   );
 
-  const updateStage = useCallback(
-    (id: string, stage: SaleStage) => {
+  const toggleItem = useCallback(
+    (propertyId: string, itemIndex: number) => {
       const now = new Date().toISOString();
       const updated = properties.map((p) => {
-        if (p.id !== id) return p;
-        const alreadyExists = p.stageHistory.some((h) => h.stage === stage);
-        return {
-          ...p,
-          currentStage: stage,
-          stageHistory: alreadyExists
-            ? p.stageHistory
-            : [...p.stageHistory, { stage, enteredAt: now, notes: [] }],
-          updatedAt: now,
-        };
+        if (p.id !== propertyId) return p;
+        const checklist = p.checklist.map((item) => {
+          if (item.index !== itemIndex) return item;
+          return {
+            ...item,
+            completed: !item.completed,
+            completedAt: !item.completed ? now : undefined,
+          };
+        });
+        return { ...p, checklist, updatedAt: now };
       });
       persist(updated);
     },
@@ -141,27 +159,25 @@ export function PropertiesProvider({
   );
 
   const addNote = useCallback(
-    (id: string, stage: SaleStage, text: string) => {
+    (propertyId: string, itemIndex: number, text: string) => {
       const now = new Date().toISOString();
       const updated = properties.map((p) => {
-        if (p.id !== id) return p;
-        const stageHistory = p.stageHistory.map((h) => {
-          if (h.stage !== stage) return h;
+        if (p.id !== propertyId) return p;
+        const checklist = p.checklist.map((item) => {
+          if (item.index !== itemIndex) return item;
           return {
-            ...h,
+            ...item,
             notes: [
-              ...h.notes,
+              ...item.notes,
               {
-                id:
-                  Date.now().toString() +
-                  Math.random().toString(36).substr(2, 5),
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
                 text,
                 createdAt: now,
               },
             ],
           };
         });
-        return { ...p, stageHistory, updatedAt: now };
+        return { ...p, checklist, updatedAt: now };
       });
       persist(updated);
     },
@@ -182,14 +198,7 @@ export function PropertiesProvider({
 
   return (
     <PropertiesContext.Provider
-      value={{
-        properties,
-        addProperty,
-        updateStage,
-        addNote,
-        deleteProperty,
-        getProperty,
-      }}
+      value={{ properties, addProperty, toggleItem, addNote, deleteProperty, getProperty }}
     >
       {children}
     </PropertiesContext.Provider>
