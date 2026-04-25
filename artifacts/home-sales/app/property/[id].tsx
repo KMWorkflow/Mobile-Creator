@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   Alert,
   Platform,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ActivityLog } from "@/components/ActivityLog";
 import { ChecklistView } from "@/components/ChecklistView";
 import {
   CHECKLIST_LABELS,
@@ -32,12 +33,15 @@ const ACCENT_COLORS = [
   "#ca8a04",
 ];
 
+type Tab = "checklist" | "activiteit";
+
 export default function PropertyDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { getProperty, toggleItem, addNote, deleteProperty } = useProperties();
   const property = getProperty(id ?? "");
+  const [activeTab, setActiveTab] = useState<Tab>("checklist");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -80,6 +84,8 @@ export default function PropertyDetailScreen() {
     );
   }
 
+  const activityCount = property.activityLog?.length ?? 0;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View
@@ -111,6 +117,7 @@ export default function PropertyDetailScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Hero */}
         <View
           style={[
             styles.hero,
@@ -151,34 +158,143 @@ export default function PropertyDetailScreen() {
             </Text>
           </View>
 
-          <View style={[styles.currentStep, { backgroundColor: accentColor + "18", borderRadius: colors.radius }]}>
+          <View
+            style={[
+              styles.currentStep,
+              { backgroundColor: accentColor + "18", borderRadius: colors.radius },
+            ]}
+          >
             <View style={[styles.currentStepDot, { backgroundColor: accentColor }]} />
-            <Text style={[styles.currentStepText, { color: accentColor }]} numberOfLines={1}>
+            <Text
+              style={[styles.currentStepText, { color: accentColor }]}
+              numberOfLines={1}
+            >
               {isFinished ? currentLabel : `Stap ${currentIdx + 1}: ${currentLabel}`}
             </Text>
-            {isFinished && (
-              <Feather name="check-circle" size={14} color={accentColor} />
-            )}
+            {isFinished && <Feather name="check-circle" size={14} color={accentColor} />}
           </View>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Verkoopchecklist
-          </Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.mutedForeground }]}>
-            Tik op een stap om te voltooien of een notitie toe te voegen
-          </Text>
+        {/* Tab bar */}
+        <View
+          style={[
+            styles.tabBar,
+            { borderBottomColor: colors.border, backgroundColor: colors.background },
+          ]}
+        >
+          <TabButton
+            label="Checklist"
+            icon="check-square"
+            active={activeTab === "checklist"}
+            accentColor={accentColor}
+            colors={colors}
+            onPress={() => setActiveTab("checklist")}
+            badge={`${completed}/${total}`}
+          />
+          <TabButton
+            label="Activiteit"
+            icon="clock"
+            active={activeTab === "activiteit"}
+            accentColor={accentColor}
+            colors={colors}
+            onPress={() => setActiveTab("activiteit")}
+            badge={activityCount > 0 ? `${activityCount}` : undefined}
+          />
         </View>
 
-        <ChecklistView
-          checklist={property.checklist}
-          onToggle={(index) => toggleItem(property.id, index)}
-          onAddNote={(index, text) => addNote(property.id, index, text)}
-          accentColor={accentColor}
-        />
+        {/* Tab content */}
+        {activeTab === "checklist" ? (
+          <View style={styles.tabContent}>
+            <Text style={[styles.tabHint, { color: colors.mutedForeground }]}>
+              Tik op een stap om te voltooien of een notitie toe te voegen
+            </Text>
+            <ChecklistView
+              checklist={property.checklist}
+              onToggle={(index) => toggleItem(property.id, index)}
+              onAddNote={(index, text) => addNote(property.id, index, text)}
+              accentColor={accentColor}
+            />
+          </View>
+        ) : (
+          <View style={styles.tabContent}>
+            <Text style={[styles.tabHint, { color: colors.mutedForeground }]}>
+              Alle acties op chronologische volgorde
+            </Text>
+            <ActivityLog
+              entries={property.activityLog ?? []}
+              accentColor={accentColor}
+            />
+          </View>
+        )}
       </ScrollView>
     </View>
+  );
+}
+
+function TabButton({
+  label,
+  icon,
+  active,
+  accentColor,
+  colors,
+  onPress,
+  badge,
+}: {
+  label: string;
+  icon: string;
+  active: boolean;
+  accentColor: string;
+  colors: ReturnType<typeof useColors>;
+  onPress: () => void;
+  badge?: string;
+}) {
+  return (
+    <Pressable
+      style={[
+        styles.tabBtn,
+        {
+          borderBottomWidth: active ? 2 : 0,
+          borderBottomColor: accentColor,
+        },
+      ]}
+      onPress={onPress}
+    >
+      <Feather
+        name={icon as any}
+        size={15}
+        color={active ? accentColor : colors.mutedForeground}
+      />
+      <Text
+        style={[
+          styles.tabBtnText,
+          {
+            color: active ? accentColor : colors.mutedForeground,
+            fontFamily: active ? "Inter_600SemiBold" : "Inter_400Regular",
+          },
+        ]}
+      >
+        {label}
+      </Text>
+      {badge && (
+        <View
+          style={[
+            styles.tabBadge,
+            {
+              backgroundColor: active ? accentColor + "20" : colors.muted,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.tabBadgeText,
+              { color: active ? accentColor : colors.mutedForeground },
+            ]}
+          >
+            {badge}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -210,7 +326,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  navTitle: { flex: 1, textAlign: "center", fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  navTitle: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+  },
   scroll: { paddingTop: 0 },
   hero: {
     padding: 20,
@@ -229,7 +350,12 @@ const styles = StyleSheet.create({
   },
   address: { fontSize: 18, fontFamily: "Inter_700Bold", textAlign: "center" },
   price: { fontSize: 20, fontFamily: "Inter_700Bold" },
-  metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" },
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    justifyContent: "center",
+  },
   metaBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -252,7 +378,39 @@ const styles = StyleSheet.create({
   },
   currentStepDot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   currentStepText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  sectionHeader: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10, gap: 2 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  sectionSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  tabBar: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    paddingHorizontal: 16,
+  },
+  tabBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 13,
+  },
+  tabBtnText: {
+    fontSize: 14,
+  },
+  tabBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  tabBadgeText: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+  },
+  tabContent: {
+    paddingTop: 12,
+    gap: 8,
+  },
+  tabHint: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    paddingHorizontal: 16,
+    marginBottom: 4,
+  },
 });

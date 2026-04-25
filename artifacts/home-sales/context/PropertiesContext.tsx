@@ -21,6 +21,15 @@ export interface ChecklistItem {
   notes: ChecklistNote[];
 }
 
+export interface ActivityEntry {
+  id: string;
+  type: "step_completed" | "step_uncompleted" | "note_added";
+  itemIndex: number;
+  itemLabel: string;
+  text?: string;
+  createdAt: string;
+}
+
 export const CHECKLIST_LABELS: string[] = [
   "Verkoopgesprek",
   "Verkoopofferte",
@@ -75,6 +84,10 @@ export function getCompletedCount(checklist: ChecklistItem[]): number {
   return checklist.filter((item) => item.completed).length;
 }
 
+function makeId(): string {
+  return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+}
+
 export interface Property {
   id: string;
   address: string;
@@ -84,6 +97,7 @@ export interface Property {
   agentName: string;
   agentPhone: string;
   checklist: ChecklistItem[];
+  activityLog: ActivityEntry[];
   createdAt: string;
   updatedAt: string;
   imageIndex: number;
@@ -92,7 +106,7 @@ export interface Property {
 interface PropertiesContextType {
   properties: Property[];
   addProperty: (
-    data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "imageIndex">
+    data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "activityLog" | "imageIndex">
   ) => void;
   toggleItem: (propertyId: string, itemIndex: number) => void;
   addNote: (propertyId: string, itemIndex: number, text: string) => void;
@@ -102,7 +116,7 @@ interface PropertiesContextType {
 
 const PropertiesContext = createContext<PropertiesContextType | null>(null);
 
-const STORAGE_KEY = "@home_sales_properties_v2";
+const STORAGE_KEY = "@home_sales_properties_v3";
 
 export function PropertiesProvider({ children }: { children: React.ReactNode }) {
   const [properties, setProperties] = useState<Property[]>([]);
@@ -123,13 +137,14 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const addProperty = useCallback(
-    (data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "imageIndex">) => {
+    (data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "activityLog" | "imageIndex">) => {
       const now = new Date().toISOString();
       const newProp: Property = {
         ...data,
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        id: makeId(),
         imageIndex: Math.floor(Math.random() * 8),
         checklist: makeDefaultChecklist(),
+        activityLog: [],
         createdAt: now,
         updatedAt: now,
       };
@@ -143,15 +158,29 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
       const now = new Date().toISOString();
       const updated = properties.map((p) => {
         if (p.id !== propertyId) return p;
-        const checklist = p.checklist.map((item) => {
-          if (item.index !== itemIndex) return item;
+        const item = p.checklist[itemIndex];
+        const wasCompleted = item.completed;
+        const checklist = p.checklist.map((ci) => {
+          if (ci.index !== itemIndex) return ci;
           return {
-            ...item,
-            completed: !item.completed,
-            completedAt: !item.completed ? now : undefined,
+            ...ci,
+            completed: !ci.completed,
+            completedAt: !ci.completed ? now : undefined,
           };
         });
-        return { ...p, checklist, updatedAt: now };
+        const entry: ActivityEntry = {
+          id: makeId(),
+          type: wasCompleted ? "step_uncompleted" : "step_completed",
+          itemIndex,
+          itemLabel: item.label,
+          createdAt: now,
+        };
+        return {
+          ...p,
+          checklist,
+          activityLog: [...p.activityLog, entry],
+          updatedAt: now,
+        };
       });
       persist(updated);
     },
@@ -163,21 +192,31 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
       const now = new Date().toISOString();
       const updated = properties.map((p) => {
         if (p.id !== propertyId) return p;
-        const checklist = p.checklist.map((item) => {
-          if (item.index !== itemIndex) return item;
+        const item = p.checklist[itemIndex];
+        const checklist = p.checklist.map((ci) => {
+          if (ci.index !== itemIndex) return ci;
           return {
-            ...item,
+            ...ci,
             notes: [
-              ...item.notes,
-              {
-                id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-                text,
-                createdAt: now,
-              },
+              ...ci.notes,
+              { id: makeId(), text, createdAt: now },
             ],
           };
         });
-        return { ...p, checklist, updatedAt: now };
+        const entry: ActivityEntry = {
+          id: makeId(),
+          type: "note_added",
+          itemIndex,
+          itemLabel: item.label,
+          text,
+          createdAt: now,
+        };
+        return {
+          ...p,
+          checklist,
+          activityLog: [...p.activityLog, entry],
+          updatedAt: now,
+        };
       });
       persist(updated);
     },
