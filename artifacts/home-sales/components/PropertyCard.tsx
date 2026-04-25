@@ -88,7 +88,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
         </Text>
 
         <Text style={[styles.price, { color: colors.primary }]}>
-          £{property.price.toLocaleString()}
+          €{property.price.toLocaleString("nl-NL")}
         </Text>
 
         <View

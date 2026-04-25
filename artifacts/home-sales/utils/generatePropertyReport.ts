@@ -128,7 +128,7 @@ export function generatePropertyReportHtml(property: Property): string {
       <div class="meta">Verkooprapport · Gegenereerd op ${formatDate(new Date().toISOString())}</div>
     </div>
     <div style="text-align:right;">
-      <div style="font-size:20px;font-weight:700;color:#1d4ed8;">£${property.price.toLocaleString("nl-NL")}</div>
+      <div style="font-size:20px;font-weight:700;color:#1d4ed8;">€${property.price.toLocaleString("nl-NL")}</div>
       <div class="meta">${property.bedrooms} slaapkamers · ${property.bathrooms} badkamers</div>
       ${property.agentName ? `<div class="meta">Makelaar: ${property.agentName}</div>` : ""}
     </div>
