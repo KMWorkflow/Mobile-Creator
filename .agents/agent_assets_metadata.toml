@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "wcXTUKeJ6GLYcSuKN5_JD"
+uri = "file://artifacts/home-sales/assets/images/icon.png"
+type = "image"
+title = "home sales app icon"
