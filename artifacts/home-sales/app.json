@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Home Sales Tracker",
-    "slug": "home-sales",
+    "name": "KM Workflow",
+    "slug": "kmworkflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "home-sales",
+    "scheme": "kmworkflow",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -14,9 +14,12 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.kmworkflow.app"
     },
-    "android": {},
+    "android": {
+      "package": "com.kmworkflow.app"
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
