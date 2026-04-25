@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -21,6 +22,8 @@ import {
   useProperties,
 } from "@/context/PropertiesContext";
 import { useColors } from "@/hooks/useColors";
+import { exportReportAsPdf } from "@/utils/exportReport";
+import { generatePropertyReportHtml } from "@/utils/generatePropertyReport";
 
 const ACCENT_COLORS = [
   "#1d4ed8",
@@ -85,6 +88,19 @@ export default function PropertyDetailScreen() {
   }
 
   const activityCount = property.activityLog?.length ?? 0;
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setExporting(true);
+    try {
+      const html = generatePropertyReportHtml(property);
+      const filename = `Rapport_${property.address.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
+      await exportReportAsPdf(html, filename);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -104,9 +120,22 @@ export default function PropertyDetailScreen() {
         <Text style={[styles.navTitle, { color: colors.foreground }]} numberOfLines={1}>
           {property.address}
         </Text>
-        <Pressable onPress={handleDelete} style={styles.iconBtn}>
-          <Feather name="trash-2" size={20} color={colors.destructive} />
-        </Pressable>
+        <View style={styles.navActions}>
+          <Pressable
+            onPress={handleExport}
+            style={styles.iconBtn}
+            disabled={exporting}
+          >
+            <Feather
+              name={exporting ? "loader" : "share"}
+              size={20}
+              color={exporting ? colors.mutedForeground : accentColor}
+            />
+          </Pressable>
+          <Pressable onPress={handleDelete} style={styles.iconBtn}>
+            <Feather name="trash-2" size={20} color={colors.destructive} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -226,6 +255,41 @@ export default function PropertyDetailScreen() {
             />
           </View>
         )}
+
+        {/* Export card */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.exportCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              borderRadius: colors.radius,
+              opacity: pressed || exporting ? 0.8 : 1,
+              marginHorizontal: 16,
+              marginTop: 20,
+            },
+          ]}
+          onPress={handleExport}
+          disabled={exporting}
+        >
+          <View
+            style={[
+              styles.exportIconWrap,
+              { backgroundColor: accentColor + "18", borderRadius: colors.radius - 4 },
+            ]}
+          >
+            <Feather name={exporting ? "loader" : "file-text"} size={20} color={accentColor} />
+          </View>
+          <View style={styles.exportText}>
+            <Text style={[styles.exportTitle, { color: colors.foreground }]}>
+              {exporting ? "Rapport maken..." : "Exporteer rapport"}
+            </Text>
+            <Text style={[styles.exportSubtitle, { color: colors.mutedForeground }]}>
+              Checklist + activiteitenlog als PDF
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -325,7 +389,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
-  iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
+  navActions: { flexDirection: "row", alignItems: "center" },
   navTitle: {
     flex: 1,
     textAlign: "center",
@@ -413,4 +478,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 4,
   },
+  exportCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    elevation: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  exportIconWrap: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  exportText: { flex: 1, gap: 2 },
+  exportTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  exportSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular" },
 });
