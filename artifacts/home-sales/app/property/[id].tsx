@@ -47,7 +47,7 @@ export default function PropertyDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { getProperty, toggleItem, addNote, deleteProperty } = useProperties();
+  const { getProperty, toggleItem, addNote, deleteProperty, archiveProperty } = useProperties();
   const property = getProperty(id ?? "");
   const [activeTab, setActiveTab] = useState<Tab>("checklist");
 
@@ -267,6 +267,55 @@ export default function PropertyDetailScreen() {
           </View>
         )}
 
+        {/* Archive card */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.exportCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: property.archived ? colors.primary + "40" : colors.border,
+              borderRadius: colors.radius,
+              opacity: pressed ? 0.8 : 1,
+              marginHorizontal: 16,
+              marginTop: 10,
+            },
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            archiveProperty(property.id, !property.archived);
+            if (!property.archived) router.back();
+          }}
+        >
+          <View
+            style={[
+              styles.exportIconWrap,
+              {
+                backgroundColor: property.archived
+                  ? colors.primary + "18"
+                  : colors.muted,
+                borderRadius: colors.radius - 4,
+              },
+            ]}
+          >
+            <Feather
+              name={property.archived ? "refresh-ccw" : "archive"}
+              size={20}
+              color={property.archived ? colors.primary : colors.mutedForeground}
+            />
+          </View>
+          <View style={styles.exportText}>
+            <Text style={[styles.exportTitle, { color: colors.foreground }]}>
+              {property.archived ? "Dearchiveer woning" : "Archiveer woning"}
+            </Text>
+            <Text style={[styles.exportSubtitle, { color: colors.mutedForeground }]}>
+              {property.archived
+                ? "Zet woning terug in de actieve lijst"
+                : "Verberg uit de lijst, behoud alle gegevens"}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+        </Pressable>
+
         {/* Export card */}
         <Pressable
           style={({ pressed }) => [
@@ -277,7 +326,8 @@ export default function PropertyDetailScreen() {
               borderRadius: colors.radius,
               opacity: pressed || exporting ? 0.8 : 1,
               marginHorizontal: 16,
-              marginTop: 20,
+              marginTop: 10,
+              marginBottom: 8,
             },
           ]}
           onPress={handleExport}

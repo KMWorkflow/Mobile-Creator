@@ -20,8 +20,8 @@ import {
 } from "@/context/PropertiesContext";
 import { useColors } from "@/hooks/useColors";
 
-type Filter = "Alle" | "Bezig" | "Voltooid";
-const FILTERS: Filter[] = ["Alle", "Bezig", "Voltooid"];
+type Filter = "Alle" | "Bezig" | "Voltooid" | "Archief";
+const FILTERS: Filter[] = ["Alle", "Bezig", "Voltooid", "Archief"];
 
 export default function PropertiesScreen() {
   const colors = useColors();
@@ -33,7 +33,10 @@ export default function PropertiesScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const total = CHECKLIST_LABELS.length;
 
-  const filtered = properties.filter((p) => {
+  const activeProperties = properties.filter((p) => !p.archived);
+  const archivedProperties = properties.filter((p) => p.archived);
+
+  const filtered = (filter === "Archief" ? archivedProperties : activeProperties).filter((p) => {
     const completed = getCompletedCount(p.checklist);
     const matchSearch =
       search.length === 0 ||
@@ -41,6 +44,7 @@ export default function PropertiesScreen() {
       p.agentName.toLowerCase().includes(search.toLowerCase());
     const matchFilter =
       filter === "Alle" ||
+      filter === "Archief" ||
       (filter === "Voltooid" && completed === total) ||
       (filter === "Bezig" && completed < total);
     return matchSearch && matchFilter;
@@ -62,7 +66,8 @@ export default function PropertiesScreen() {
           <View>
             <Text style={[styles.title, { color: colors.foreground }]}>Woningen</Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {properties.length} {properties.length === 1 ? "woning" : "woningen"}
+              {activeProperties.length} {activeProperties.length === 1 ? "woning" : "woningen"}
+              {archivedProperties.length > 0 ? ` · ${archivedProperties.length} gearchiveerd` : ""}
             </Text>
           </View>
           <Pressable
@@ -146,12 +151,22 @@ export default function PropertiesScreen() {
         renderItem={({ item }) => <PropertyCard property={item} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Feather name="home" size={48} color={colors.mutedForeground} />
+            <Feather
+              name={filter === "Archief" ? "archive" : "home"}
+              size={48}
+              color={colors.mutedForeground}
+            />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {properties.length === 0 ? "Nog geen woningen" : "Geen resultaten"}
+              {filter === "Archief"
+                ? "Geen gearchiveerde woningen"
+                : activeProperties.length === 0
+                ? "Nog geen woningen"
+                : "Geen resultaten"}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-              {properties.length === 0
+              {filter === "Archief"
+                ? "Gearchiveerde woningen verschijnen hier"
+                : activeProperties.length === 0
                 ? "Tik op + om een woning toe te voegen"
                 : "Pas je zoekopdracht of filter aan"}
             </Text>

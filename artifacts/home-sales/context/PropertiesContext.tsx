@@ -101,6 +101,7 @@ export interface Property {
   createdAt: string;
   updatedAt: string;
   imageIndex: number;
+  archived?: boolean;
 }
 
 interface PropertiesContextType {
@@ -112,6 +113,7 @@ interface PropertiesContextType {
     id: string,
     data: Pick<Property, "address" | "price" | "bedrooms" | "bathrooms" | "agentName" | "agentPhone">
   ) => void;
+  archiveProperty: (id: string, archived: boolean) => void;
   toggleItem: (propertyId: string, itemIndex: number) => void;
   addNote: (propertyId: string, itemIndex: number, text: string) => void;
   deleteProperty: (id: string) => void;
@@ -242,6 +244,18 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
     [properties, persist]
   );
 
+  const archiveProperty = useCallback(
+    (id: string, archived: boolean) => {
+      const now = new Date().toISOString();
+      persist(
+        properties.map((p) =>
+          p.id === id ? { ...p, archived, updatedAt: now } : p
+        )
+      );
+    },
+    [properties, persist]
+  );
+
   const deleteProperty = useCallback(
     (id: string) => {
       persist(properties.filter((p) => p.id !== id));
@@ -256,7 +270,7 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <PropertiesContext.Provider
-      value={{ properties, addProperty, updateProperty, toggleItem, addNote, deleteProperty, getProperty }}
+      value={{ properties, addProperty, updateProperty, archiveProperty, toggleItem, addNote, deleteProperty, getProperty }}
     >
       {children}
     </PropertiesContext.Provider>
