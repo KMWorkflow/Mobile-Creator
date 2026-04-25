@@ -108,6 +108,10 @@ interface PropertiesContextType {
   addProperty: (
     data: Omit<Property, "id" | "createdAt" | "updatedAt" | "checklist" | "activityLog" | "imageIndex">
   ) => void;
+  updateProperty: (
+    id: string,
+    data: Pick<Property, "address" | "price" | "bedrooms" | "bathrooms" | "agentName" | "agentPhone">
+  ) => void;
   toggleItem: (propertyId: string, itemIndex: number) => void;
   addNote: (propertyId: string, itemIndex: number, text: string) => void;
   deleteProperty: (id: string) => void;
@@ -223,6 +227,21 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
     [properties, persist]
   );
 
+  const updateProperty = useCallback(
+    (
+      id: string,
+      data: Pick<Property, "address" | "price" | "bedrooms" | "bathrooms" | "agentName" | "agentPhone">
+    ) => {
+      const now = new Date().toISOString();
+      persist(
+        properties.map((p) =>
+          p.id === id ? { ...p, ...data, updatedAt: now } : p
+        )
+      );
+    },
+    [properties, persist]
+  );
+
   const deleteProperty = useCallback(
     (id: string) => {
       persist(properties.filter((p) => p.id !== id));
@@ -237,7 +256,7 @@ export function PropertiesProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <PropertiesContext.Provider
-      value={{ properties, addProperty, toggleItem, addNote, deleteProperty, getProperty }}
+      value={{ properties, addProperty, updateProperty, toggleItem, addNote, deleteProperty, getProperty }}
     >
       {children}
     </PropertiesContext.Provider>

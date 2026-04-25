@@ -127,6 +127,12 @@ export default function PropertyDetailScreen() {
         </Text>
         <View style={styles.navActions}>
           <Pressable
+            onPress={() => router.push(`/edit-property?id=${property.id}`)}
+            style={styles.iconBtn}
+          >
+            <Feather name="edit-2" size={19} color={colors.foreground} />
+          </Pressable>
+          <Pressable
             onPress={handleExport}
             style={styles.iconBtn}
             disabled={exporting}

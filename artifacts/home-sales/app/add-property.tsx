@@ -120,7 +120,7 @@ export default function AddPropertyScreen() {
             colors={colors}
           />
           <Field
-            label="Vraagprijs (£)"
+            label="Vraagprijs (€)"
             value={price}
             onChangeText={(v) => { setPrice(v); setErrors((e) => ({ ...e, price: "" })); }}
             placeholder="bijv. 350000"
